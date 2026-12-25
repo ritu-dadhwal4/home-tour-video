@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Home tour video</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#17181c;color:#f2f0ea;font:16px/1.45 "Avenir Next","Segoe UI",system-ui,sans-serif}
+body{display:flex;flex-direction:column;align-items:center;gap:12px;padding:16px}
+#out{flex:1;min-height:0;max-width:100%;object-fit:contain;border-radius:10px;background:#000}
+#bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center}
+button,select{font:inherit;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid #4a4c55;background:#26282f;color:inherit;cursor:pointer}
+#save{background:#f2f0ea;color:#17181c;border-color:#f2f0ea;font-weight:600}button:disabled{opacity:.5;cursor:default}
+button:focus-visible,select:focus-visible{outline:2px solid #8fc7ff;outline-offset:2px}#msg{min-height:24px;margin:0;text-align:center}
+</style></head><body>
+<canvas id="out" aria-label="Home tour preview"></canvas>
+<div id="bar"><button id="play">Play</button><label>Style <select id="style"><option value="realistic">Realistic</option><option value="cartoon">Cartoon</option><option value="game">Open-world game</option><option value="clay">Clay miniature</option></select></label><button id="save">Save video</button></div><p id="msg">Building the home…</p>
+<script src="house.js"></script><script src="three.min.js"></script><script src="furniture.js"></script><script src="tour.js"></script>
+<script>
+(function(){const $=i=>document.getElementById(i),m=$('msg');if(!window.TOUR){m.textContent='The tour could not be built. Open the browser console to see why.';return}
+const t=TOUR;$('style').value=t.STYLE;$('style').onchange=e=>{const q=new URLSearchParams(location.search);q.set('style',e.target.value);location.search=q};
+m.textContent=t.seconds+' seconds. '+(t.warnings.length?t.warnings.length+' layout warnings in the console.':'');t.warnings.forEach(w=>console.warn(w));if(new URLSearchParams(location.search).has('render'))return;
+t.frame(45);let on=false,s=0,rec=null;
+const run=done=>{on=true;s=performance.now();(function f(){if(!on)return;const i=(performance.now()-s)/1000*t.FPS;if(i>=t.TOTAL){on=false;done&&done();return}t.frame(i);if(rec)m.textContent='Saving… keep this tab in front. '+Math.round(i/t.TOTAL*100)+'%';requestAnimationFrame(f)})()};
+$('play').onclick=()=>{if(on){on=false;$('play').textContent='Play';return}$('play').textContent='Stop';run(()=>$('play').textContent='Play')};
+$('save').onclick=()=>{const type=['video/mp4;codecs=avc1.640028','video/mp4','video/webm;codecs=vp9','video/webm'].find(x=>window.MediaRecorder&&MediaRecorder.isTypeSupported(x));if(!type){m.textContent='This browser cannot save video. Open this page in Chrome.';return}
+on=false;const parts=[];rec=new MediaRecorder($('out').captureStream(t.FPS),{mimeType:type,videoBitsPerSecond:14e6});rec.ondataavailable=e=>parts.push(e.data);rec.onstop=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(parts,{type}));a.download='home-tour-'+t.STYLE+(type.includes('mp4')?'.mp4':'.webm');a.click();rec=null;$('save').disabled=$('play').disabled=false;m.textContent='Saved to your Downloads folder.'};
+$('save').disabled=$('play').disabled=true;rec.start();run(()=>setTimeout(()=>rec.stop(),200))};
+})();
+</script></body></html>
