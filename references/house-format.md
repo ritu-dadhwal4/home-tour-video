@@ -43,6 +43,8 @@
 - `railing: ['E', 'S']` chooses the balcony sides with railings. `ceiling` sets a ceiling colour.
 - `size: '12 × 11 ft'` shows this text under the room name. Use it for sizes the person gave you.
 - `view` sets the camera when the automatic one is poor. All points are measured from the room's corner. `view: { x, z, from: [x, z], to: [x, z] }` stands at x, z and pans from one point to the other, so use this for full control. `view: { x, z, look: [x, z] }` only sets the middle of the pan.
+- Add `pitch: -0.4` inside `view` to look lower, for example at a patterned bathroom floor.
+- `trim` on a room changes that room's skirting colour.
 - L-shaped room: use two rooms joined by an `open` side as wide as the join, and put only one in `tour`.
 - Duplex: this makes one floor per video. Make a separate folder for each floor and tell the person.
 
@@ -63,7 +65,7 @@
 | `glassdoor` | Sliding door to a balcony | 6 |
 | `window` | Also takes `sill` (default 2.9) and `height` (4.2) | 4 |
 
-The hinge goes on the side nearer a corner of the room. Curtains reach the floor on glass doors and on windows 4 ft or wider. Kitchens and bathrooms get none. Optional: `color` for doors, and `curtain: false` or a colour. Every room in the tour needs a door, arch, open side or glass door that leads to it.
+The hinge goes on the side nearer a corner of the room. Curtains reach the floor on glass doors and on windows 4 ft or wider. Kitchens and bathrooms get none. Optional: `color` and `frame` (frame colour) for doors, `capsules: true` for a door with rounded panels, and `curtain: false` or a colour. Every room in the tour needs a door, arch, open side or glass door that leads to it.
 
 ## 4. Furniture
 
@@ -87,6 +89,9 @@ Any item can take `w`, `h`, `d`, `color`, and `flip: true` to mirror it left to 
 - **Floor and other:** rug 8×5.5, door_mat, floor_lamp, table_lamp
 
 If something in the photo isn't listed, use the closest item with a changed size and colour. L-shaped kitchen: one kitchen_counter on each wall, with `stove: false` or `sink: false` on one.
+
+- **Special fittings** (use only when the photo shows them): crystal 2.4 (crystal chandelier), cove 9×9 (lit false-ceiling border; `r` rounds the corners), mandir_niche 3.4×1.3 (carved wall mandir with lotus and bells), wall_panel 3.6 and oval_moulding 1.4 (wall mouldings), flute_wall 12 (fluted wall), black_glass 0.75 (tall glass strip), tv_wall 4.9×1.4 (moulded TV wall with cabinet), drapes 6 (full-height curtain; `pelmet` = pelmet width, `shift` moves the pelmet; add `curtain: false` to that window)
+- **Special kitchen and bath:** counter_white 6×2 (`hob: 0` and `oven: 0` place them that far from the counter's centre, `splash` = backsplash height), arch_uppers 4.6 (cabinets with arched black glass), chimney 2.6, vanity 3.2×1.8 (stone basin and lit mirror), wall_toilet 1.5×2.2, shower_set 1.6, pattern_floor (black-and-white tiles; put it at the room's centre with `w` and `d` just under the room size)
 
 ## 5. Common mistakes
 

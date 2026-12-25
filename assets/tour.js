@@ -4,7 +4,7 @@
 const T = THREE, H = window.HOUSE, q = new URLSearchParams(location.search);
 const STYLE = q.get('style') || H.style || 'realistic', EVE = (q.get('time') || H.time || 'day') === 'evening';
 const FORMAT = q.get('format') || H.format || '9:16', FPS = 30;
-const [W, HT] = { '9:16': [1080, 1920], '16:9': [1920, 1080], '1:1': [1080, 1080] }[FORMAT] || [1080, 1920];
+const [W, HT] = { '9:16': [1080, 1920], '16:9': [1920, 1080], '1:1': [1080, 1080], 'half': [960, 1080] }[FORMAT] || [1080, 1920];
 const WH = H.height || 9.5, WT = .22, warnings = [];
 const warn = m => { if (!warnings.includes(m)) warnings.push(m); };
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), lerp = (a, b, t) => a + (b - a) * t, ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -97,7 +97,7 @@ const OPP = { N: 'S', S: 'N', E: 'W', W: 'E' }, INW = { N: [0, 1], S: [0, -1], W
 const openings = (H.openings || []).map(o => {
   const r = byId[o.room]; if (!r) { warn(`An opening names room "${o.room}", which does not exist.`); return null; }
   if (!OPDEF[o.type]) { warn(`Unknown opening type "${o.type}".`); return null; }
-  const [dw, ds, dh] = OPDEF[o.type], hz = horiz(o.side), len = hz ? r.w : r.d, width = Math.min(o.width || dw, len - .5), at = clamp(o.at ?? len / 2, width / 2 + .25, len - width / 2 - .25);
+  const [dw, ds, dh] = OPDEF[o.type], hz = horiz(o.side), len = hz ? r.w : r.d, width = Math.min(o.width || dw, len - .5), at = clamp(o.at ?? len / 2, width / 2 + .22, len - width / 2 - .22);
   const u = (hz ? r.x : r.z) + at, p = { ...o, r, hz, u, a: u - width / 2, b: u + width / 2, width, sill: o.sill ?? ds, h: Math.min(o.height || dh, WH - .4 - (o.sill ?? ds)), line: sideLine(r, o.side) };
   p.other = rooms.find(k => k !== r && Math.abs(sideLine(k, OPP[o.side]) - p.line) < .7 && (hz ? k.x : k.z) < p.b - .5 && (hz ? k.x + k.w : k.z + k.d) > p.a + .5);
   p.pass = o.type !== 'window';
@@ -118,7 +118,7 @@ const lights = [];
 function wallRun(r, s) {
   const hz = horiz(s), a0 = hz ? r.x : r.z, a1 = a0 + (hz ? r.w : r.d), line = sideLine(r, s), n = INW[s], off = line + (hz ? n[1] : n[0]) * WT / 2;
   const accent = r.accentWall && r.accentWall.side === s, col = accent ? r.accentWall.color : (r.wall || '#efe8dc'), bath = /bath|toilet|wash/.test(r.type || r.id);
-  const m = mat(col, bath ? { tex: 'tile', rough: .28 } : { rough: .92 }), skirt = mat(TRIM, { rough: .5 });
+  const m = mat(col, bath ? { tex: 'tile', rough: .28 } : { rough: .92 }), skirt = mat(r.trim || TRIM, { rough: .5 });
   const put = (a, b, y, h) => { if (b - a < .02 || h < .02) return; hz ? fbox(scene, b - a, h, WT, (a + b) / 2, y, off, m) : fbox(scene, WT, h, b - a, off, y, (a + b) / 2, m);
     if (y === 0 && !bath && !isOut(r)) { const k = off + (hz ? n[1] : n[0]) * (WT / 2 + .03); hz ? fbox(scene, b - a, .32, .06, (a + b) / 2, 0, k, skirt) : fbox(scene, .06, .32, b - a, k, 0, (a + b) / 2, skirt); } };
   const rail = (r.railing || []).includes(s) || (isOut(r) && !r.railing && !rooms.some(k => k !== r && Math.abs(sideLine(k, OPP[s]) - line) < .7 && (hz ? k.x : k.z) < a1 - .3 && (hz ? k.x + k.w : k.z + k.d) > a0 + .3));
@@ -139,10 +139,10 @@ for (const r of rooms) {
 for (const o of openings) {
   const g = new T.Group(); g.position.set(o.hz ? o.u : o.line, 0, o.hz ? o.line : o.u); const inw = INW[o.side]; g.rotation.y = Math.atan2(inw[0], inw[1]); scene.add(g); // local +z points into the room that owns it
   const w = o.width, y = o.sill, h = o.h, dp = o.other ? .62 : .5, zc = o.other ? 0 : .06;
-  const fm = mat(o.type === 'window' || o.type === 'glassdoor' ? FRAME : o.type === 'main' ? '#5a3a26' : TRIM, { rough: .45 });
+  const fm = mat(o.frame ? o.frame : o.type === 'window' || o.type === 'glassdoor' ? FRAME : o.type === 'main' ? '#5a3a26' : TRIM, { rough: .45 });
   if (o.type !== 'open') { for (const s of [-1, 1]) fbox(g, .18, h, dp, s * (w / 2 - .05), y, zc, fm); fbox(g, w + .08, .18, dp, 0, y + h - .1, zc, fm); if (o.type === 'window') fbox(g, w + .3, .14, dp + .25, 0, y - .07, zc, mat(TRIM, { rough: .4 })); }
   if (o.type === 'window' || o.type === 'glassdoor') { glass(g, w - .2, h - .2, .04, 0, y + .05, .05); const n = Math.max(2, Math.round(w / 2.4)); for (let i = 1; i < n; i++) if (o.type === 'window' || Math.abs(i / n - .5) > .3) fbox(g, .1, h, .12, -w / 2 + i * w / n, y, .05, fm); }
-  if (o.type === 'door' || o.type === 'main') { const lw = w - .28, pv = new T.Group(), hg = new T.Group(), a0 = o.hz ? o.r.x : o.r.z, L0 = o.hz ? o.r.w : o.r.d, lowNear = o.u - a0 < a0 + L0 - o.u, ax = o.hz ? inw[1] : -inw[0], hs = (lowNear ? -1 : 1) * ax; /* hs: which local side carries the hinge */ hg.scale.x = -hs; hg.position.z = .1; g.add(hg); hg.add(pv); pv.position.x = -lw / 2; o.leaf = { u: o.u + (lowNear ? -1 : 1) * lw / 2, len: lw }; const c = o.color || (o.type === 'main' ? '#7a4a2c' : '#efe9df'); K.B(pv, lw, h - .15, .14, lw / 2, .03, 0, c, { tex: 'grain', rough: .5 }, .02); for (const yy of [.5, 3.6]) K.B(pv, lw - .7, yy < 1 ? 2.6 : h - 4.4, .19, lw / 2, yy, 0, light(c, .05), { tex: 'grain', rough: .5 }, .03); for (const z of [-.16, .16]) K.B(pv, .5, .09, .09, lw - .45, 3.25, z, '#c9a66b', { rough: .25, metal: .9 }, .03); if (o.type === 'main') { mainLeaf = pv; K.B(pv, .1, 1.7, .12, lw - .28, 2.6, -.15, '#c9a66b', { rough: .25, metal: .9 }, .03); } else pv.rotation.y = -1.62; }
+  if (o.type === 'door' || o.type === 'main') { const lw = w - .28, pv = new T.Group(), hg = new T.Group(), a0 = o.hz ? o.r.x : o.r.z, L0 = o.hz ? o.r.w : o.r.d, lowNear = o.u - a0 < a0 + L0 - o.u, ax = o.hz ? inw[1] : -inw[0], hs = (lowNear ? -1 : 1) * ax; /* hs: which local side carries the hinge */ hg.scale.x = -hs; hg.position.z = .1; g.add(hg); hg.add(pv); pv.position.x = -lw / 2; o.leaf = { u: o.u + (lowNear ? -1 : 1) * lw / 2, len: lw }; const c = o.color || (o.type === 'main' ? '#7a4a2c' : '#efe9df'); K.B(pv, lw, h - .15, .14, lw / 2, .03, 0, c, { tex: 'grain', rough: .5 }, .02); if (o.capsules) { const cw = (lw - .3) / 6, ch = (h - .5) / 6; for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) K.B(pv, cw - .07, ch - .08, .2, .15 + cw * (i + .5), .2 + ch * j, 0, light(c, .02), { rough: .5 }, .09); } else for (const yy of [.5, 3.6]) K.B(pv, lw - .7, yy < 1 ? 2.6 : h - 4.4, .19, lw / 2, yy, 0, light(c, .05), { tex: 'grain', rough: .5 }, .03); for (const z of [-.16, .16]) K.B(pv, .5, .09, .09, lw - .45, 3.25, z, '#c9a66b', { rough: .25, metal: .9 }, .03); if (o.type === 'main') { mainLeaf = pv; K.B(pv, .1, 1.7, .12, lw - .28, 2.6, -.15, '#c9a66b', { rough: .25, metal: .9 }, .03); } else pv.rotation.y = -1.62; }
   const curtain = o.curtain === false ? null : (o.curtain || o.r.curtain || '#e9dfcf');
   if ((o.type === 'window' || o.type === 'glassdoor') && curtain && !/kitchen|bath|toilet|wash/.test(o.r.type || o.r.id)) { const top = Math.min(WH - .5, y + h + .7), full = o.type === 'glassdoor' || w >= 4, ch = full ? top - .12 : h + 1.1, cw = Math.min(1.5, w * .26); K.C(g, .05, .05, w + 1.6, 0, 0, 0, '#c9a66b', { rough: .3, metal: .8 }).rotation.z = Math.PI / 2; g.children[g.children.length - 1].position.set(0, top, .55); for (const s of [-1, 1]) { const p = new T.PlaneGeometry(cw, ch, 48, 1), a = p.attributes.position; for (let i = 0; i < a.count; i++) a.setZ(i, Math.sin((a.getX(i) / cw + .5) * Math.PI * 9) * .11); p.computeVertexNormals(); const base = mat(curtain, { tex: 'fabric', rough: .95 }), m = base.clone(); m.side = T.DoubleSide; add(g, p, m, s * (w / 2 + .25 - cw * .15), top - ch / 2 - .04, .55); } }
 }
@@ -238,7 +238,7 @@ function route(a, b, rb) {
 }
 
 /* ---------- shot list ---------- */
-const VF = FORMAT === '9:16' ? 82 : FORMAT === '1:1' ? 66 : 56, HFOV = 2 * Math.atan(Math.tan(VF * Math.PI / 360) * W / HT), EYE = 4.9;
+const VF = FORMAT === '9:16' ? 82 : FORMAT === 'half' ? 70 : FORMAT === '1:1' ? 66 : 56, HFOV = 2 * Math.atan(Math.tan(VF * Math.PI / 360) * W / HT), EYE = 4.9;
 const yawTo = (a, b) => Math.atan2(-(b[0] - a[0]), -(b[1] - a[1]));
 function viewpoint(r, entry) {
   if (r.view) { const w = p => p && [r.x + p[0], r.z + p[1]]; return { v: [r.x + r.view.x, r.z + r.view.z], look: r.view.from && r.view.to ? { from: w(r.view.from), to: w(r.view.to) } : w(r.view.look) }; }
@@ -326,12 +326,15 @@ function hud(f, k) {
 
 /* ---------- frame ---------- */
 function setAerial(t, end) { const a = (H.aerialAngle ?? 35) * Math.PI / 180 + (end ? .9 : 0) + t * .13, fov = V9 ? 44 : 34; cam.fov = fov; cam.updateProjectionMatrix(); const hf = Math.tan(fov * Math.PI / 360) * Math.min(1, W / HT), dist = Math.hypot(maxX - minX, maxZ - minZ) / 2 / hf * (1.02 - (end ? 0 : t * .012)), el = V9 ? 1.02 : .88; cam.position.set(CX + Math.cos(a) * dist * Math.cos(el), dist * Math.sin(el), CZ + Math.sin(a) * dist * Math.cos(el)); cam.lookAt(CX, V9 ? 0 : 1, CZ); }
+/* front door shuts once the camera is well inside; rooms may set view.pitch to look lower */
+const shutAt = (() => { if (!mainDoor) return 0; const n = INW[mainDoor.side], c = mainDoor.hz ? mainDoor.u : mainDoor.line; const i = frames.findIndex(f => f.room && (mainDoor.hz ? (f.z - mainDoor.line) * n[1] : (f.x - mainDoor.line) * n[0]) > mainDoor.width + 1); return i < 0 ? 1e9 : i; })();
+const pitchAt = k => { const d = V9 ? -.13 : -.07; let s = 0; for (let j = -24; j <= 24; j++) { const f = frames[clamp(k + j, 0, frames.length - 1)]; s += f.room && f.room.view && f.room.view.pitch != null ? f.room.view.pitch : d; } return s / 49; };
 function frame(i, clean) {
   i = clamp(Math.round(i), 0, TOTAL - 1); const k = i - INTRO, aerial = k < 0 || k >= frames.length; let fade = 0;
   for (const s of K.spin) s.rotation.y = i * .16;
   if (aerial) { setAerial(i / FPS, k >= 0); if (mainLeaf) mainLeaf.rotation.y = 0; if (k < 0) fade = Math.max(1 - i / 8, 1 + (k + 1) / 9); else fade = 1 - (k - frames.length) / 9; }
-  else { const f = frames[k]; cam.fov = VF; cam.updateProjectionMatrix(); cam.position.set(f.x, EYE + Math.sin(i * .11) * .018, f.z); cam.rotation.set(V9 ? -.13 : -.07, f.yaw, 0); if (mainLeaf) mainLeaf.rotation.y = -1.62 * (f.door ?? 1); fade = Math.max(f.fade || 0, 1 - k / 9, 1 - (frames.length - 1 - k) / 9); }
-  cam.updateMatrixWorld(); draw(aerial); ctx.globalAlpha = 1; ctx.drawImage(R.domElement, 0, 0); if (!clean) { if (fade > 0) { ctx.globalAlpha = clamp(fade, 0, 1); ctx.fillStyle = CLAY || TOON ? '#fff8ef' : '#0c0b10'; ctx.fillRect(0, 0, W, HT); ctx.globalAlpha = 1; } overlay(i); }
+  else { const f = frames[k]; cam.fov = VF; cam.updateProjectionMatrix(); cam.position.set(f.x, EYE + Math.sin(i * .11) * .018, f.z); cam.rotation.set(pitchAt(k), f.yaw, 0); if (mainLeaf) mainLeaf.rotation.y = -1.62 * (f.door ?? 1 - ss((k - shutAt) / 25)); fade = Math.max(f.fade || 0, 1 - k / 9, 1 - (frames.length - 1 - k) / 9); }
+  cam.updateMatrixWorld(); draw(aerial); ctx.globalAlpha = 1; ctx.drawImage(R.domElement, 0, 0); if (!clean) { if (fade > 0) { ctx.globalAlpha = clamp(fade, 0, 1); ctx.fillStyle = CLAY || TOON ? '#fff8ef' : '#0c0b10'; ctx.fillRect(0, 0, W, HT); ctx.globalAlpha = 1; } if (FORMAT !== 'half') overlay(i); }
 }
 function planImage(size = 900) { return cvs(size, size, (g) => { g.fillStyle = '#fff'; g.fillRect(0, 0, size, size); const s = size * .88 / SPAN, X = x => size / 2 + (x - CX) * s, Z = z => size / 2 + (z - CZ) * s; g.textAlign = 'center'; for (const r of rooms) { g.fillStyle = '#f1ece2'; g.fillRect(X(r.x), Z(r.z), r.w * s, r.d * s); g.strokeStyle = '#222'; g.lineWidth = 5; g.strokeRect(X(r.x), Z(r.z), r.w * s, r.d * s); } for (const p of placed) { g.fillStyle = p.flat ? 'rgba(200,170,120,.3)' : 'rgba(110,140,150,.45)'; g.fillRect(X(p.x0), Z(p.z0), (p.x1 - p.x0) * s, (p.z1 - p.z0) * s); g.fillStyle = '#345'; g.font = '11px sans-serif'; if (!p.flat) g.fillText(p.item, X(p.x), Z(p.z) + 4); } for (const o of openings) { g.fillStyle = { window: '#3a9ad9', main: '#d9482b' }[o.type] || '#3fae5a'; o.hz ? g.fillRect(X(o.a), Z(o.line) - 5, o.width * s, 10) : g.fillRect(X(o.line) - 5, Z(o.a), 10, o.width * s); } g.strokeStyle = 'rgba(217,72,43,.75)'; g.lineWidth = 2; g.beginPath(); frames.forEach((f, i) => f.fade > .95 || !i ? g.moveTo(X(f.x), Z(f.z)) : g.lineTo(X(f.x), Z(f.z))); g.stroke(); g.fillStyle = '#111'; g.font = 'bold 19px sans-serif'; for (const r of rooms) g.fillText(r.name || r.id, X(r.x + r.w / 2), Z(r.z) + 26); g.font = '14px sans-serif'; g.fillText('N ↑   red line = camera, green = doors, blue = windows', size / 2, size - 14); }); }
 /* contact sheet: plan, aerial, then start and end of the look-around in each room */
