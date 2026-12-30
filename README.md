@@ -1,5 +1,7 @@
 # home-tour-video
 
+Step-by-step guide: [Make 3D Home Tour Videos From Room Photos](https://aboveyellow.com/ai-projects/make-3d-home-tour-videos-room-photos) on AboveYellow
+
 **Turn room photos into a 3D home tour video.** A Claude skill by **Ritu Dadhwal**.
 
 Send photos of a flat, pick a style, and get an animated 3D walkthrough for Reels, WhatsApp or YouTube. Made for real estate brokers, and for anyone making videos for them. No floor plan needed.
